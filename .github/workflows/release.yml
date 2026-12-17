@@ -1,0 +1,45 @@
+# On a version tag, point the Homebrew formula in matt-t-d/homebrew-tap at the
+# new source tarball. Needs a HOMEBREW_TAP_TOKEN secret that can push to the tap.
+name: Update Homebrew formula
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  bump-formula:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hash the release tarball
+        id: tarball
+        env:
+          URL: https://github.com/${{ github.repository }}/archive/refs/tags/${{ github.ref_name }}.tar.gz
+        run: |
+          sha=$(curl -fsSL --retry 5 "$URL" | sha256sum | cut -d' ' -f1)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: matt-t-d/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+
+      - name: Update and push the formula
+        env:
+          URL: ${{ steps.tarball.outputs.url }}
+          SHA: ${{ steps.tarball.outputs.sha }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          f=Formula/middle-click-paste.rb
+          sed -i -E "s|^  url \".*\"|  url \"$URL\"|; s|^  sha256 \".*\"|  sha256 \"$SHA\"|" "$f"
+          if git diff --quiet; then
+            echo "Formula already points at $TAG."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "middle-click-paste $TAG"
+          git push

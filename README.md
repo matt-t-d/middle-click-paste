@@ -11,6 +11,17 @@ hand-written FFI.
 
 ## Install
 
+With Homebrew:
+
+```sh
+brew install matt-t-d/tap/middle-click-paste
+"$(brew --prefix)/opt/middle-click-paste/bin/middle-click-paste" install
+```
+
+Run that second line again after `brew upgrade` to install the new version.
+
+From source:
+
 ```sh
 cargo build --release
 ./target/release/middle-click-paste            # run in the foreground
